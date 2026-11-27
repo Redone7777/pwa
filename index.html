@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#2b3157">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="USPN">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <title>Université Sorbonne Paris Nord</title>
+  <style>
+    /* VOICE: app universitaire sobre et officielle, rendu "produit livré"
+   IDEA: le portail étudiant mobile + la carte plastifiée
+   PICTURE: la carte étudiante elle-même, avec mention SPÉCIMEN
+   COLOUR and TYPE: bleu nuit #2b3157 / #313f6b, or #b09a7f ; Inter
+   LAYOUT: une colonne mobile max 480px, en-tête fixe, vues par hash */
+    :root {
+      --top: #2b3157;
+      --bg: #313f6b;
+      --card: #2a3256;
+      --gold: #b09a7f;
+      --ink: #fff;
+      --line: rgba(255, 255, 255, .28);
+      color-scheme: dark
+    }
+
+    * {
+      box-sizing: border-box;
+      min-width: 0;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    html,
+    body {
+      margin: 0;
+      height: 100%
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      overflow-x: clip
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100%;
+      background: var(--bg);
+      position: relative
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--top);
+      display: grid;
+      grid-template-columns: 56px 1fr 56px;
+      align-items: center;
+      padding: calc(env(safe-area-inset-top) + 14px) 18px 14px
+    }
+
+    header .logo {
+      justify-self: center;
+      width: 62px;
+      height: 40px
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer;
+      padding: 0
+    }
+
+    .ib {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center
+    }
+
+    .ib svg {
+      width: 34px;
+      height: 34px;
+      stroke: var(--gold);
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+      border-radius: 6px
+    }
+
+    .view {
+      display: none
+    }
+
+    .view.on {
+      display: block;
+      animation: in .25s ease
+    }
+
+    @keyframes in {
+      from {
+        opacity: 0;
+        transform: translateY(6px)
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      .view.on {
+        animation: none
+      }
+    }
+
+    /* accueil */
+    .hero {
+      position: relative;
+      height: 150px;
+      background: var(--top);
+      overflow: hidden
+    }
+
+    .hero svg {
+      position: absolute;
+      right: 0;
+      top: 12px;
+      height: 140px;
+      width: auto
+    }
+
+    .avatar {
+      position: relative;
+      display: block;
+      margin: -90px 0 0 28px;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: #dcd8d4;
+      overflow: hidden;
+      border: 0;
+      padding: 0
+    }
+
+    .avatar::after {
+      content: "Changer";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 4px 0 8px;
+      background: rgba(43, 49, 87, .65);
+      color: #fff;
+      font-size: 12px;
+      text-align: center
+    }
+
+    .form label {
+      display: block;
+      font-size: 15px;
+      margin: 0 0 6px;
+      opacity: .9
+    }
+
+    .form input[type=text] {
+      width: 100%;
+      font: inherit;
+      font-size: 17px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: #fff;
+      margin: 0 0 16px;
+      min-height: 44px
+    }
+
+    .form input:focus {
+      outline: 2px solid var(--gold);
+      border-color: transparent
+    }
+
+    .pfrow {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 0 0 18px
+    }
+
+    .pfrow .mini {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #dcd8d4;
+      flex: none
+    }
+
+    .pfrow .mini img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover
+    }
+
+    .btn2 {
+      background: none;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 15px;
+      min-height: 44px
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center
+    }
+
+    .hello {
+      padding: 18px 28px 18px
+    }
+
+    .hello h1 {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.1;
+      font-weight: 800
+    }
+
+    .hello p {
+      margin: 4px 0 0;
+      font-size: 16px
+    }
+
+    .menu {
+      list-style: none;
+      margin: 0;
+      padding: 0
+    }
+
+    .menu a {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 26px 26px;
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 1px solid var(--line);
+      font-size: clamp(19px, 5.6vw, 23px);
+      white-space: nowrap
+    }
+
+    .menu a svg.i {
+      width: 38px;
+      height: 38px;
+      flex: none;
+      stroke: var(--gold);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    .menu a span {
+      flex: 1
+    }
+
+    .chev {
+      width: 22px;
+      height: 22px;
+      stroke: var(--gold);
+      fill: none;
+      stroke-width: 2.4
+    }
+
+    .menu li:last-child a {
+      border: 0
+    }
+
+    /* carte */
+    .cardwrap {
+      padding: 28px 20px 10px;
+      background: var(--top);
+      min-height: calc(100vh - 70px)
+    }
+
+    .idcard {
+      position: relative;
+      background: #fff;
+      color: #2b3157;
+      border-radius: 26px;
+      overflow: hidden;
+      padding: 28px 26px 120px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, .35)
+    }
+
+    .idcard .deco {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none
+    }
+
+    .idcard .deco text {
+      transform-box: fill-box
+    }
+
+    .idrow {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start
+    }
+
+    .photo {
+      position: relative;
+      aspect-ratio: 3/3.6;
+      background: #dcd8d4;
+      border-top: 12px solid #eee;
+      overflow: hidden
+    }
+
+    .photo img,
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block
+    }
+
+    .qrbox {
+      background: #2b3157;
+      padding: 8px
+    }
+
+    .qrbox svg {
+      display: block;
+      width: 100%;
+      background: #fff
+    }
+
+    .uni {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: -10px;
+    }
+
+    .who {
+      position: relative;
+      margin-top: 22px;
+      font-size: clamp(16px, 5vw, 21px);
+      line-height: 1.35
+    }
+
+    .who b {
+      font-weight: 800
+    }
+
+    .year {
+      position: relative;
+      color: var(--gold);
+      font-weight: 800;
+      font-size: clamp(22px, 7vw, 28px);
+      margin: 14px 0 10px
+    }
+
+    .bar {
+      position: relative;
+      height: 56px;
+      width: 72%
+    }
+
+    .stamp {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%) rotate(-24deg);
+      font-weight: 900;
+      font-size: 44px;
+      letter-spacing: .08em;
+      color: rgba(200, 40, 40, .22);
+      border: 5px solid rgba(200, 40, 40, .22);
+      padding: 4px 16px;
+      border-radius: 10px;
+      white-space: nowrap;
+      pointer-events: none
+    }
+
+    .clock {
+      text-align: center;
+      font-weight: 800;
+      font-size: 22px;
+      padding: 28px 0 calc(env(safe-area-inset-bottom) + 24px);
+      font-variant-numeric: tabular-nums
+    }
+
+    /* pages */
+    .page {
+      padding: 34px 28px 40px
+    }
+
+    .ptitle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 0 0 26px;
+      font-size: clamp(24px, 7.6vw, 34px);
+      font-weight: 800;
+      line-height: 1.1;
+      white-space: nowrap
+    }
+
+    .ptitle svg {
+      width: clamp(30px, 9vw, 42px);
+      height: clamp(30px, 9vw, 42px);
+      flex: none;
+      stroke: var(--gold);
+      fill: none;
+      stroke-width: 2
+    }
+
+    .name {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.15;
+      margin: 6px 0 30px
+    }
+
+    h2 {
+      font-size: 19px;
+      margin: 28px 0 0;
+      font-weight: 800
+    }
+
+    h2::after {
+      content: "";
+      display: block;
+      width: 52px;
+      height: 3px;
+      background: var(--gold);
+      margin: 14px 0 22px
+    }
+
+    .f {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      margin: 0 0 22px;
+      font-size: 19px;
+      overflow-wrap: anywhere
+    }
+
+    .f svg {
+      width: 36px;
+      height: 36px;
+      flex: none;
+      stroke: var(--gold);
+      fill: none;
+      stroke-width: 2
+    }
+
+    .diplo {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin: 0 6px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, .25);
+      font-size: 16px
+    }
+
+    .diplo b {
+      font-size: 19px
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--gold);
+      color: #fff;
+      border-radius: 6px;
+      padding: 14px 26px;
+      font-size: 21px;
+      margin-top: 6px;
+      min-height: 44px
+    }
+
+    .note {
+      font-size: 14px;
+      opacity: .85;
+      margin: 10px 0 0
+    }
+
+    details {
+      border-bottom: 1px solid var(--line)
+    }
+
+    summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 22px 10px;
+      font-size: clamp(17px, 5vw, 21px);
+      cursor: pointer;
+      white-space: nowrap
+    }
+
+    summary::-webkit-details-marker {
+      display: none
+    }
+
+    summary svg.i {
+      width: 36px;
+      height: 36px;
+      stroke: var(--gold);
+      fill: none;
+      stroke-width: 2
+    }
+
+    summary span {
+      flex: 1
+    }
+
+    summary .chev {
+      transform: rotate(90deg);
+      transition: transform .2s
+    }
+
+    details[open] summary .chev {
+      transform: rotate(-90deg)
+    }
+
+    details ul {
+      margin: 0;
+      padding: 0 10px 18px 66px;
+      font-size: 16px
+    }
+
+    details li {
+      padding: 5px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px
+    }
+
+    details li em {
+      font-style: normal;
+      color: var(--gold);
+      white-space: nowrap
+    }
+
+    .demo {
+      font-size: 13px;
+      text-align: center;
+      opacity: .7;
+      padding: 10px 20px 24px
+    }
+
+    /* tiroir */
+    .drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none
+    }
+
+    .drawer.on {
+      display: block
+    }
+
+    .drawer .bk {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, .5)
+    }
+
+    .drawer nav {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: min(80vw, 320px);
+      background: var(--top);
+      padding: calc(env(safe-area-inset-top) + 24px) 0 20px
+    }
+
+    .drawer nav a {
+      display: block;
+      padding: 16px 26px;
+      color: #fff;
+      text-decoration: none;
+      font-size: 18px
+    }
+
+    .drawer nav a:hover {
+      background: rgba(255, 255, 255, .06)
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      background: #fff;
+      color: #2b3157;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 15px;
+      opacity: 0;
+      transition: opacity .2s;
+      pointer-events: none;
+      z-index: 30;
+      max-width: 90vw
+    }
+
+    .toast.on {
+      opacity: 1
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <button class="ib" id="bMenu" aria-label="Menu"><svg viewBox="0 0 34 34">
+          <path d="M4 8h26M4 17h26M4 26h26" />
+        </svg></button>
+      <svg class="logo" viewBox="0 0 62 40" aria-label="Lumen">
+        <use href="#lg" />
+      </svg>
+      <button class="ib" id="bCard" aria-label="Ma carte"><svg viewBox="0 0 34 34">
+          <use href="#ic-card" />
+        </svg></button>
+    </header>
+
+    <!-- ACCUEIL -->
+    <section class="view" id="v-home">
+      <div class="hero"><svg viewBox="0 0 300 140" aria-hidden="true">
+          <path d="M30 0h40v50H50a20 20 0 0 1-20-20z" fill="#3a4c82" />
+          <path d="M70 50h50v60H70z" fill="#3a4c82" />
+          <path d="M70 110a40 40 0 0 1 40-40v70H70z" fill="#b09a7f" />
+          <path d="M150 50h60v90h-60a45 45 0 0 1 0-90z" fill="#344577" />
+          <path d="M230 0h70v50h-70z" fill="#3a4c82" />
+          <circle cx="265" cy="25" r="18" fill="#2b3157" />
+        </svg></div>
+      <button class="avatar" id="av" aria-label="Changer ma photo"></button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="hello">
+        <h1>Bonjour <span data-k="prenom"></span> !</h1>
+        <p data-k="diplome"></p>
+      </div>
+      <ul class="menu">
+        <li><a href="#carte"><svg class="i" viewBox="0 0 34 34">
+              <use href="#ic-card" />
+            </svg><span>Ma carte étudiante</span><svg class="chev" viewBox="0 0 22 22">
+              <path d="M7 3l8 8-8 8" />
+            </svg></a></li>
+        <li><a href="#infos"><svg class="i" viewBox="0 0 34 34">
+              <use href="#ic-info" />
+            </svg><span>Mes informations</span><svg class="chev" viewBox="0 0 22 22">
+              <path d="M7 3l8 8-8 8" />
+            </svg></a></li>
+        <li><a href="#inscriptions"><svg class="i" viewBox="0 0 34 34">
+              <use href="#ic-ins" />
+            </svg><span>Mes inscriptions</span><svg class="chev" viewBox="0 0 22 22">
+              <path d="M7 3l8 8-8 8" />
+            </svg></a></li>
+        <li><a href="#parametres"><svg class="i" viewBox="0 0 34 34">
+              <use href="#ic-gear" />
+            </svg><span>Mes paramètres</span><svg class="chev" viewBox="0 0 22 22">
+              <path d="M7 3l8 8-8 8" />
+            </svg></a></li>
+        <li><a href="#logout" id="aOut"><svg class="i" viewBox="0 0 34 34">
+              <path d="M14 17h17M9 17l6-6M9 17l6 6M20 6h8v22h-8" />
+            </svg><span>Me déconnecter</span></a></li>
+      </ul>
+    </section>
+
+    <!-- CARTE -->
+    <section class="view" id="v-carte">
+      <div class="cardwrap">
+        <div class="idcard">
+          <svg class="deco" viewBox="0 0 300 450" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 40C60 50 90 20 120 0H0z" fill="#3a4c82" />
+            <path d="M230 0c20 30 50 40 70 45V0z" fill="#3a4c82" />
+            <path d="M300 370c-40 10-60 50-65 80h65z" fill="#3a4c82" />
+            <text x="-34" y="150" font-family="Georgia" font-size="110" fill="#b09a7f">S</text>
+            <text x="108" y="55" font-family="Georgia" font-size="78" fill="#b09a7f">N</text>
+            <text x="252" y="440" font-family="Georgia" font-size="100" fill="#b09a7f">P</text>
+          </svg>
+          <div class="idrow">
+            <div class="photo" id="ph"></div>
+            <div>
+              <div class="qrbox"><svg id="qr" viewBox="0 0 29 29" shape-rendering="crispEdges"
+                  aria-label="Code factice"></svg></div>
+              <img class="uni" src="icons/LOGOTYPE.png" alt="Université Sorbonne Paris Nord">
+            </div>
+          </div>
+          <div class="who"><b data-k="nomU"></b><br><b data-k="prenom"></b><br>
+            <b>NÉ(E) LE :</b> <span data-k="naissance"></span><br>
+            <b>N° ÉTUDIANT :</b> <span data-k="num"></span><br>
+            <b>INE :</b> <span data-k="ine"></span>
+          </div>
+          <div class="year" data-k="annee"></div>
+          <svg class="bar" id="bar" viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+        <div class="clock" id="clock"></div>
+      </div>
+    </section>
+
+    <!-- INFOS -->
+    <section class="view" id="v-infos">
+      <div class="page">
+        <h1 class="ptitle"><svg viewBox="0 0 34 34">
+            <use href="#ic-info" />
+          </svg>Mes informations</h1>
+        <div class="name"><span data-k="nom"></span><br><span data-k="prenom"></span></div>
+        <h2>Informations personnelles</h2>
+        <div class="f"><svg viewBox="0 0 34 34">
+            <rect x="4" y="6" width="26" height="24" rx="2" />
+            <path d="M4 12h26M10 3v6M24 3v6M10 18h3M17 18h3M10 23h3M17 23h3" />
+          </svg><span data-k="naissance"></span></div>
+        <div class="f"><svg viewBox="0 0 34 34">
+            <use href="#ic-card" />
+          </svg><span>Numéro étudiant : <span data-k="num"></span></span></div>
+        <div class="f"><svg viewBox="0 0 34 34">
+            <use href="#ic-card" />
+          </svg><span>INE : <span data-k="ine"></span></span></div>
+        <h2>Coordonnées</h2>
+        <div class="f"><svg viewBox="0 0 34 34">
+            <path d="M17 31s10-10 10-18a10 10 0 0 0-20 0c0 8 10 18 10 18z" />
+            <circle cx="17" cy="13" r="3.5" />
+          </svg><span data-k="adresse" style="white-space:pre-line"></span></div>
+        <div class="f"><svg viewBox="0 0 34 34">
+            <rect x="9" y="3" width="16" height="28" rx="2" />
+          </svg><span data-k="mobile"></span></div>
+        <div class="f"><svg viewBox="0 0 34 34">
+            <path d="M5 14c0-5 24-5 24 0v2h-6v-3H11v3H5z" />
+            <path d="M8 28l3-10h12l3 10z" />
+            <circle cx="17" cy="23" r="2.5" />
+          </svg><span data-k="tel"></span></div>
+        <div class="f"><svg viewBox="0 0 34 34">
+            <rect x="4" y="8" width="26" height="18" rx="2" />
+            <path d="M4 9l13 10 13-10" />
+          </svg><span data-k="mail"></span></div>
+      </div>
+    </section>
+
+    <!-- INSCRIPTIONS -->
+    <section class="view" id="v-inscriptions">
+      <div class="page">
+        <h1 class="ptitle"><svg viewBox="0 0 34 34">
+            <use href="#ic-ins" />
+          </svg>Mes inscriptions</h1>
+        <h2 style="margin-top:0">Diplôme</h2>
+        <div class="diplo"><b data-k="diplome"></b><br>Année : <span data-k="anneeCourte"></span><br>État : Payé</div>
+        <h2>Certificat administratif</h2>
+        <p style="margin:0 0 14px;font-size:19px;line-height:1.7">Télécharger un certificat administratif pour l'année
+          <span data-k="annee"></span>
+        </p>
+        <button class="btn" id="bDl">› Télécharger</button>
+        <h2>Détails</h2>
+        <details>
+          <summary><svg class="i" viewBox="0 0 34 34">
+              <path d="M21 9v14a5 5 0 0 1-10 0V7a3.5 3.5 0 0 1 7 0v15a1.5 1.5 0 0 1-3 0V10" />
+            </svg><span>Pièces</span><svg class="chev" viewBox="0 0 22 22">
+              <path d="M7 3l8 8-8 8" />
+            </svg></summary>
+          <ul>
+            <li>Photo d'identité <em>Validée</em></li>
+            <li>Pièce d'identité <em>Validée</em></li>
+            <li>Attestation CVEC <em>Validée</em></li>
+            <li>Relevé de notes L3 <em>Validé</em></li>
+          </ul>
+        </details>
+        <details>
+          <summary><svg class="i" viewBox="0 0 34 34">
+              <path d="M8 3h12l6 6v22H8z" />
+              <path d="M20 3v6h6M12 16h10M12 21h10M12 26h6" />
+            </svg><span>Quittances</span><svg class="chev" viewBox="0 0 22 22">
+              <path d="M7 3l8 8-8 8" />
+            </svg></summary>
+          <ul>
+            <li>Droits d'inscription <em>250,00 €</em></li>
+            <li>Payé le <em>02/09/2026</em></li>
+          </ul>
+        </details>
+        <details>
+          <summary><svg class="i" viewBox="0 0 34 34">
+              <path d="M6 4h16v20H6zM10 4v8l3-2 3 2V4" />
+              <path d="M18 26l7-4 7 4-7 4z" />
+            </svg><span>Éléments pédagogiques</span><svg class="chev" viewBox="0 0 22 22">
+              <path d="M7 3l8 8-8 8" />
+            </svg></summary>
+          <ul>
+            <li>Algorithmique avancée <em>6 ECTS</em></li>
+            <li>Génie logiciel <em>6 ECTS</em></li>
+            <li>Bases de données <em>6 ECTS</em></li>
+            <li>Réseaux &amp; systèmes <em>6 ECTS</em></li>
+            <li>Apprentissage automatique <em>6 ECTS</em></li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <!-- PARAMÈTRES -->
+    <section class="view" id="v-parametres">
+      <div class="page">
+        <h1 class="ptitle"><svg viewBox="0 0 34 34">
+            <use href="#ic-gear" />
+          </svg>Mes paramètres</h1>
+        <h2 style="margin-top:0">Mon profil</h2>
+        <form class="form" id="pf">
+          <div class="pfrow">
+            <div class="mini" id="mini"></div>
+            <div class="row"><button type="button" class="btn2" id="bPhoto">Changer la photo</button><button
+                type="button" class="btn2" id="bNoPhoto">Retirer</button></div>
+          </div>
+          <label for="iPrenom">Prénom</label><input type="text" id="iPrenom" autocomplete="given-name" maxlength="40">
+          <label for="iNom">Nom</label><input type="text" id="iNom" autocomplete="family-name" maxlength="40">
+          <button class="btn" type="submit">› Enregistrer</button>
+        </form>
+        <h2>Application</h2>
+        <div class="f"><span>Version 1.0.0 (démo)</span></div>
+        <div class="f"><span id="st">Hors ligne : vérification…</span></div>
+        <button class="btn" id="bReset">› Réinitialiser le cache</button>
+        <p class="note">Toutes les données affichées sont fictives.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="drawer" id="dr">
+    <div class="bk" data-close></div>
+    <nav>
+      <a href="#home" data-close>Accueil</a><a href="#carte" data-close>Ma carte étudiante</a><a href="#infos"
+        data-close>Mes informations</a><a href="#inscriptions" data-close>Mes inscriptions</a><a href="#parametres"
+        data-close>Mes paramètres</a>
+    </nav>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="lg" viewBox="0 0 62 40"><text x="31" y="32" text-anchor="middle" font-family="Georgia,serif"
+        font-size="34" fill="#b09a7f" letter-spacing="-6">SO</text></symbol>
+    <symbol id="ic-card" viewBox="0 0 34 34">
+      <rect x="2" y="7" width="30" height="21" rx="2" />
+      <circle cx="10" cy="14" r="2.6" />
+      <path d="M6 24v-2a4 4 0 0 1 8 0v2zM18 13h10M18 18h10M18 23h6" />
+    </symbol>
+    <symbol id="ic-info" viewBox="0 0 34 34">
+      <path d="M31 31H15A12 12 0 0 1 3 19v-4A12 12 0 0 1 15 3h4a12 12 0 0 1 12 12z" />
+      <circle cx="17" cy="10.5" r="1.6" fill="#b09a7f" />
+      <path d="M17 15.5v9" />
+    </symbol>
+    <symbol id="ic-ins" viewBox="0 0 34 34">
+      <path
+        d="M5 5h5v5H5zM13 5h5v5h-5zM21 5h5v5h-5zM5 13h5v5H5zM13 13h5v5h-5zM5 21h5v5H5zM14 29l2-6 12-12 4 4-12 12z" />
+    </symbol>
+    <symbol id="ic-gear" viewBox="0 0 34 34">
+      <circle cx="17" cy="17" r="4.5" />
+      <path d="M14 3h6l1 4 4 2 4-2 3 5-3 3v4l3 3-3 5-4-2-4 2-1 4h-6l-1-4-4-2-4 2-3-5 3-3v-4l-3-3 3-5 4 2 4-2z" />
+    </symbol>
+  </svg>
+
+  <script>
+    {
+      const toastEl = document.getElementById('toast'); let tt;
+      const toast = m => { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2200) };
+      const DEF = { prenom: "Camille", nom: "Martin", photo: "" };
+      const D = {
+        diplome: "Master1 Informatique", naissance: "03/05/03", num: "20481357", ine: "1408923456A", annee: "2026/2027", anneeCourte: "2026",
+        adresse: "12 rue des Tilleuls\n00000\nVILLE-EXEMPLE", mobile: "06 00 00 00 00", tel: "+33 6 00 00 00 00", mail: "camille.martin@exemple.fr"
+      };
+      let P = { ...DEF };
+      try { Object.assign(P, JSON.parse(localStorage.getItem('lumen-profil') || '{}')) } catch (e) { }
+      const save = () => { try { localStorage.setItem('lumen-profil', JSON.stringify(P)); return true } catch (e) { return false } };
+      const cap = t => t.trim().toLowerCase().replace(/(^|[\s-])\p{L}/gu, m => m.toUpperCase());
+      const person = '<svg viewBox="0 0 100 120" width="100%" height="100%" preserveAspectRatio="xMidYMax slice"><rect width="100" height="120" fill="#dcd8d4"/><circle cx="50" cy="48" r="22" fill="#9aa3bd"/><path d="M8 120c4-30 22-40 42-40s38 10 42 40z" fill="#7c86a6"/></svg>';
+      const render = () => {
+        D.prenom = P.prenom; D.nom = P.nom; D.nomU = P.nom.toUpperCase();
+        document.querySelectorAll('[data-k]').forEach(e => e.textContent = D[e.dataset.k] ?? '');
+        for (const id of ['av', 'ph', 'mini']) {
+          const el = document.getElementById(id); el.textContent = '';
+          if (P.photo && P.photo.startsWith('data:image/')) { const im = new Image(); im.alt = ''; im.src = P.photo; el.appendChild(im) } else el.innerHTML = person
+        }
+        document.getElementById('iPrenom').value = P.prenom; document.getElementById('iNom').value = P.nom
+      };
+      render();
+
+      const file = document.getElementById('file');
+      const pick = () => file.click();
+      document.getElementById('av').onclick = pick; document.getElementById('bPhoto').onclick = pick;
+      document.getElementById('bNoPhoto').onclick = () => { P.photo = ''; save(); render(); toast('Photo retirée') };
+      file.onchange = () => {
+        const f = file.files[0]; if (!f) return; const url = URL.createObjectURL(f); const im = new Image();
+        im.onload = () => {
+          const W = 480, H = 576, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+          const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k; x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+          P.photo = c.toDataURL('image/jpeg', .85); URL.revokeObjectURL(url); file.value = '';
+          toast(save() ? 'Photo enregistrée' : 'Photo affichée (non sauvegardée ici)'); render()
+        };
+        im.onerror = () => toast('Image illisible'); im.src = url
+      };
+      document.getElementById('pf').addEventListener('submit', e => {
+        e.preventDefault();
+        const pr = cap(document.getElementById('iPrenom').value), no = cap(document.getElementById('iNom').value);
+        if (!pr || !no) { toast('Prénom et nom requis'); return }
+        P.prenom = pr; P.nom = no; toast(save() ? 'Profil enregistré' : 'Enregistré pour cette session'); render()
+      });
+
+      // motif décoratif façon QR (n'encode rien)
+      let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      let q = ''; const fin = (x, y) => `<path d="M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5z" fill-rule="evenodd"/><path d="M${x + 2} ${y + 2}h3v3h-3z"/>`;
+      q += fin(1, 1) + fin(21, 1) + fin(1, 21);
+      for (let y = 1; y < 28; y++)for (let x = 1; x < 28; x++) { const inF = (x < 9 && y < 9) || (x > 19 && y < 9) || (x < 9 && y > 19); if (!inF && r() > .52) q += `<rect x="${x}" y="${y}" width="1" height="1"/>` }
+      document.getElementById('qr').innerHTML = q;
+      let b = '', x = 4; while (x < 196) { const w = r() > .6 ? 3 : 1.3; b += `<rect x="${x}" y="0" width="${w}" height="50" fill="#2b3157"/>`; x += w + 1.2 + r() * 2.5 }
+      document.getElementById('bar').innerHTML = b;
+
+      const clock = document.getElementById('clock'); const p = n => String(n).padStart(2, '0');
+      const tick = () => { const d = new Date(); clock.textContent = `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} - ${p(d.getHours())}:${p(d.getMinutes())}` };
+      tick(); setInterval(tick, 1000);
+
+
+      const views = ['home', 'carte', 'infos', 'inscriptions', 'parametres'];
+      const route = () => {
+        let h = location.hash.slice(1); if (h === 'logout') { toast('Déconnexion (démo)'); h = 'home'; history.replaceState(null, '', '#home') }
+        if (!views.includes(h)) h = 'home';
+        document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + h));
+        const back = h !== 'home'; const bm = document.getElementById('bMenu');
+        bm.innerHTML = back ? '<svg viewBox="0 0 34 34"><path d="M30 17H5M13 8l-9 9 9 9"/></svg>' : '<svg viewBox="0 0 34 34"><path d="M4 8h26M4 17h26M4 26h26"/></svg>';
+        bm.setAttribute('aria-label', back ? 'Retour' : 'Menu'); bm.dataset.back = back ? 1 : '';
+        document.getElementById('bCard').style.visibility = h === 'home' ? 'visible' : 'hidden';
+        scrollTo(0, 0)
+      };
+      addEventListener('hashchange', route); route();
+
+      const dr = document.getElementById('dr');
+      document.getElementById('bMenu').onclick = e => { if (e.currentTarget.dataset.back) location.hash = 'home'; else dr.classList.add('on') };
+      dr.addEventListener('click', e => { if (e.target.closest('[data-close]')) dr.classList.remove('on') });
+      document.getElementById('bCard').onclick = () => location.hash = 'carte';
+      document.getElementById('bDl').onclick = () => toast('Certificat indisponible en démo');
+
+      const st = document.getElementById('st');
+      if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').then(() => st.textContent = 'Hors ligne : disponible').catch(() => st.textContent = 'Hors ligne : non disponible ici') } else st.textContent = 'Hors ligne : non pris en charge';
+      document.getElementById('bReset').onclick = async () => { try { for (const k of await caches.keys()) await caches.delete(k); toast('Cache vidé') } catch (e) { toast('Impossible ici') } };
+    }
+  </script>
+</body>
+
+</html>
